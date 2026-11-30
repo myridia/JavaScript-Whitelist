@@ -23,9 +23,9 @@ GUID `veto@myridia.com`, author `veto64`. Source repo:
 
 ## Structure
 - Source files live at the repo root (unpackaged form).
-- `whitelist_javascript-1.8.5resigned1.xpi` — the signed build as shipped on
-  AMO (a zip; `unzip` to inspect). Not the source of truth; edit the unpacked
-  files and repack/sign to publish.
+- `dist/whitelist_javascript-1.8.5resigned1.xpi` — the signed build as shipped
+  on AMO (a zip; `unzip` to inspect). Not the source of truth; edit the
+  unpacked files and repack/sign to publish.
 
 ## Conventions
 - No build tooling; the unpacked files are the source.
