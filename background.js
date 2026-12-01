@@ -127,13 +127,11 @@ var main = {
         tab_host = hostname;
         main.hostname = hostname;
         tabs[e.tabId] = {'tab_host': hostname, 'scripts': [], 'whitelist': allowed};
-        browser.pageAction.show(e.tabId);
         set_icons(allowed);
       }
       else if (!(e.tabId in tabs))
       {
         tabs[e.tabId] = {'tab_host': hostname, 'scripts': [], 'whitelist': allowed};
-        browser.pageAction.show(e.tabId);
       }
 
       tabs[e.tabId].scripts.push(e.url);
@@ -216,7 +214,6 @@ function activated_tab(e)
 {
   var tab = browser.tabs.get(e.tabId);
   tab.then(set_icon, on_error);
-  browser.pageAction.show(e.tabId);
 }
 
 function set_icon(e)
@@ -263,28 +260,5 @@ browser.browserAction.onClicked.addListener((e) => {
 });
 
 browser.tabs.onActivated.addListener(activated_tab);
-
-browser.tabs.onUpdated.addListener((tabId, changeInfo, tabInfo) => {
-  if (changeInfo.status)
-  {
-    browser.pageAction.show(tabId);
-    browser.pageAction.setPopup({
-      tabId,
-      popup: changeInfo.status === 'loading' ? '/popup/loading.html' : '/popup/complete.html'
-    });
-    if (changeInfo.status !== 'loading')
-    {
-      tab_id = tabId;
-    }
-  }
-});
-
-browser.tabs.onActivated.addListener((e) => {
-  tab_id = e.tabId;
-  browser.pageAction.setPopup({
-    tabId: e.tabId,
-    popup: '/popup/complete.html'
-  });
-});
 
 main.wait_ready();

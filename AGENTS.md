@@ -13,7 +13,7 @@ GUID `veto@myridia.com`, author `veto64`. Source repo:
 
 ## Stack
 - Plain JavaScript WebExtension (Manifest V2), no build step.
-- `background.js` — background script (webRequest blocking, context menus).
+- `background.js` — background script (webRequest blocking, toolbar toggle, host state).
 - `popup/` — toolbar popup UI (`popup.js`, `complete.html`, `loading.html`).
 - `data/options/` — preferences page (`options.js`, `index.html`).
 - `data/icons/` — 16/32/64 px icons (+ `n/` variants).
@@ -26,12 +26,15 @@ GUID `veto@myridia.com`, author `veto64`. Source repo:
   on AMO (a zip; `unzip` to inspect). Not the source of truth; edit the
   unpacked files and repack/sign to publish.
 - `pages/public/` — static documentation site deployed by `.github/workflows/pages.yml`.
-- `ask.sh` — informational task menu (list source, inspect package, show Firefox
-  load-unpacked steps); there is no compile/build step.
+- `ask.sh` — generated menu; each task is a file in `ask.d/` with `# id:`,
+  `# group:` and `# desc:` headers. There is no compile/build step.
+- `ask.d/source.sh` — list unpacked source files.
+- `ask.d/package.sh` — list contents of the signed XPI.
+- `ask.d/load_unpacked.sh` — print Firefox load-unpacked steps.
 
 ## Conventions
 - No build tooling; the unpacked files are the source.
-- The user runs `ask.sh`; the agent never runs it. No gradle/npm/cargo-style
-  build exists here.
+- The user runs `ask.sh`; the agent never runs it. Adding a task means dropping
+  a new `ask.d/*.sh` with the three metadata headers; the menu is generated.
 - Do not commit `META-INF/` signature artifacts — they belong to the signed
   package only.

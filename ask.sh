@@ -1,14 +1,54 @@
 #!/bin/sh
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
+TASKS_DIR="$ROOT/ask.d"
+
+task_meta() {
+  sed -n "s/^# $2: //p" "$1" | head -n1
+}
+
+task_id() {
+  task_meta "$1" id
+}
+
+group_rank() {
+  case "$1" in
+    SETUP) printf '0' ;;
+    INFO) printf '1' ;;
+    PACKAGE) printf '2' ;;
+    DOCS) printf '3' ;;
+    DEV) printf '4' ;;
+    *) printf '9' ;;
+  esac
+}
+
+list_tasks() {
+  for f in "$TASKS_DIR"/*.sh; do
+    [ -f "$f" ] || continue
+    groups=$(task_meta "$f" group | tr ',' ' ')
+    id=$(task_id "$f")
+    desc=$(task_meta "$f" desc)
+    for group in $groups; do
+      [ -n "$group" ] || continue
+      printf '%s|%s|%s|%s|%s\n' "$(group_rank "$group")" "$id" "$group" "$desc" "$f"
+    done
+  done | sort -t'|' -k1,1n -k2,2n
+}
 
 show_menu() {
   printf "%s\n" '  ┌─────┬──────────────────────────────────────────────┐'
   printf '  │  ID │ %-44s │\n' "Description"
   printf "%s\n" '  ├─────┼──────────────────────────────────────────────┤'
-  printf '  │ %2s  │ %-44s │\n' "1" "List unpacked source files"
-  printf '  │ %2s  │ %-44s │\n' "2" "Show signed package contents"
-  printf '  │ %2s  │ %-44s │\n' "3" "Show Firefox load-unpacked steps"
+  last_group=""
+  list_tasks | while IFS='|' read -r rank id group desc file; do
+    if [ "$group" != "$last_group" ]; then
+      [ -z "$last_group" ] || printf "%s\n" '  ├─────┼──────────────────────────────────────────────┤'
+      printf '  │     │ %-44s │\n' "$group"
+      last_group=$group
+    fi
+    printf '  │ %2s  │ %-44s │\n' "$id" "$desc"
+  done
+  printf "%s\n" '  ├─────┼──────────────────────────────────────────────┤'
   printf '  │ %2s  │ %-44s │\n' "0" "Exit"
   printf "%s\n" '  └─────┴──────────────────────────────────────────────┘'
 }
@@ -26,20 +66,30 @@ while true; do
     exit 0
   fi
 
-  if [ "$task" = "1" ]; then
-    cd "$ROOT" || exit 1
-    find . -type f -not -path './.git/*' -not -path './dist/*' -not -name '*~' | sort
-  elif [ "$task" = "2" ]; then
-    cd "$ROOT" || exit 1
-    unzip -l dist/*.xpi
-  elif [ "$task" = "3" ]; then
-    printf "  Firefox: about:debugging > This Firefox > Load Temporary Add-on\n"
-    printf "  Select %s/manifest.json\n" "$ROOT"
-    printf "  The unpacked source files are the source of truth; dist/*.xpi is signed.\n"
+  case "$task" in
+    ''|*[!0-9]*)
+      printf "  Unknown task: %s\n" "$task"
+      printf "\n"
+      continue
+      ;;
+  esac
+
+  task_file=""
+  for f in "$TASKS_DIR"/*.sh; do
+    [ -f "$f" ] || continue
+    if [ "$(task_id "$f")" = "$task" ]; then
+      task_file=$f
+      break
+    fi
+  done
+
+  if [ -n "$task_file" ]; then
+    sh "$task_file"
+    rc=$?
+    [ "$rc" -eq 0 ] || printf "  Task %s exited with code %s.\n" "$task" "$rc"
   else
     printf "  Unknown task: %s\n" "$task"
   fi
 
-  sleep 2
   printf "\n"
 done

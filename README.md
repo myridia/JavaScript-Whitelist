@@ -26,7 +26,7 @@ For local development, open `about:debugging#/runtime/this-firefox`, choose **Lo
 - `data/options/` — options page.
 - `data/icons/` — toolbar and extension icons.
 - `pages/public/` — documentation site deployed by GitHub Pages.
-- `ask.sh` — informational task menu; there is no compile step.
+- `ask.sh` / `ask.d/` — generated task menu; there is no compile step.
 
 ## License
 
