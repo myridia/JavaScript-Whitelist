@@ -24,22 +24,13 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Requirements
-        run: |
-          echo "Requirements"
-          #sudo apt-get update -y
-          #sudo apt-get install -y sbcl curl tree
-          #curl -fsSL https://beta.quicklisp.org/quicklisp.lisp -o /tmp/quicklisp.lisp
-          #sbcl --version
-
-          
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Compile
+      - name: Check package
         run: |
-          echo "Compile"
-
+          test -n "$(ls dist/*.xpi 2>/dev/null)"
+          ls -l dist/*.xpi
 
 
 

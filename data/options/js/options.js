@@ -6,16 +6,21 @@ var host_list = {};
 function get_hosts()
 {
   let db = browser.storage.local.get();
-  db.then(set_host_list);      	
+  db.then(set_host_list);
+  background.main.get_whitelist();
 }
 
 function set_host_list(o)
 {
   host_list = o;
   set_list(o);
-  var qty = Object.keys(o).length ? Object.keys(o).length-1 : '0';
-  var txt = document.createTextNode(qty + ' ');
-  document.getElementById('domain_qty').appendChild(txt);
+  var count = Object.keys(o).length - (('list_type' in o) ? 1 : 0);
+  var qty = document.getElementById('domain_qty');
+  while (qty.firstChild)
+  {
+    qty.removeChild(qty.firstChild);
+  }
+  qty.appendChild(document.createTextNode(count + ' '));
 }
 
 function set_list(o)
@@ -98,16 +103,14 @@ function clear_list()
 
 function add_host(e)
 {
-  var hostname = document.getElementById("host").value;
+  var hostname = document.getElementById("host").value.trim().toLowerCase().replace(/^www\./, '');
   var wildcard = document.getElementById("wild").value;
-  var wild = (wildcard == 'yes') ? 1 : 0;        
+  var wild = (wildcard == 'yes') ? 1 : 0;
   if(check_valid_host(hostname))
   {
     var item ={};
     item[hostname] = {'wild':wild};
-    browser.storage.local.set(item);
-    clear_whitelist();                
-    get_hosts();          
+    browser.storage.local.set(item).then(get_hosts);
   }
 }
 
@@ -181,25 +184,50 @@ Import Export Functions
 function import_hosts(e)
 {
   var file = e.target.files[0];
+  if (!file)
+  {
+    return;
+  }
   var reader = new FileReader();
   reader.onload = function()
   {
-    var s = reader.result;
-    var o = JSON.parse(s);
-    let db = browser.storage.local.set(o);
-    db.then(get_hosts);      
+    var clean = {};
+    try
+    {
+      var o = JSON.parse(reader.result);
+      Object.keys(o).forEach(function(k)
+      {
+        if (k === 'list_type')
+        {
+          if (o[k] === 'whitelist' || o[k] === 'blacklist')
+          {
+            clean[k] = o[k];
+          }
+        }
+        else if (check_valid_host(k))
+        {
+          clean[k] = {'wild': o[k] && o[k].wild == 1 ? 1 : 0};
+        }
+      });
+    }
+    catch (err)
+    {
+      window.alert('Invalid import file');
+      return;
+    }
+    browser.storage.local.set(clean).then(get_hosts);
   };
   reader.readAsText(file);
 }
 
 function export_hosts()
 {
-  browser.storage.local.get(null, function(items)
-  { 
-    var result = JSON.stringify(items);
-    var blob = new Blob([result], {type: "text/csv;charset=utf-8"})
-    var d = get_date();      
-    chrome.downloads.download(
+  browser.storage.local.get().then(function(items)
+  {
+    var result = JSON.stringify(items, null, 2);
+    var blob = new Blob([result], {type: 'application/json'});
+    var d = get_date();
+    return browser.downloads.download(
     {
       url: URL.createObjectURL(blob),
       filename: 'javascript_whitelist_'+d+'.json'
@@ -225,8 +253,16 @@ Search
 *******************************************/
 function search(e)
 {
-  clear_list();
+  var tbody = document.getElementById('tbody');
+  while (tbody.firstChild)
+  {
+    tbody.removeChild(tbody.firstChild);
+  }
   let o = {};
+  if ('list_type' in host_list)
+  {
+    o.list_type = host_list.list_type;
+  }
   Object.keys(host_list).sort().forEach(function(k, i)
   {
     if(k.toLowerCase().indexOf(e.target.value.toLowerCase()) > -1)
@@ -235,9 +271,13 @@ function search(e)
     }
   });
 
-  let txt = document.createTextNode(Object.keys(o).length + ' ');
+  var count = Object.keys(o).length - (('list_type' in o) ? 1 : 0);
   let qty = document.getElementById('domain_qty');
-  qty.replaceChild(txt,qty.childNodes[0]);
+  while (qty.firstChild)
+  {
+    qty.removeChild(qty.firstChild);
+  }
+  qty.appendChild(document.createTextNode(count + ' '));
   set_list(o);
 }
 
@@ -247,8 +287,10 @@ Events
 function event_list_type(e)
 {
   var list_type =  e.target.options[e.target.selectedIndex].value;
-  browser.storage.local.set({'list_type':list_type});
-  background.main.list_type = list_type;     
+  browser.storage.local.set({'list_type':list_type}).then(function()
+  {
+    background.main.get_whitelist();
+  });
 }
 
 document.addEventListener('DOMContentLoaded', get_hosts);
