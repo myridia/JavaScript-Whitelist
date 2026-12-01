@@ -19,7 +19,12 @@ function set_host_list(o)
   {
     ar.checked = (o.auto_reload !== false);
   }
-  var count = Object.keys(o).length - (('list_type' in o) ? 1 : 0) - (('auto_reload' in o) ? 1 : 0);
+  var sii = document.getElementById('show_inspect_icon');
+  if (sii)
+  {
+    sii.checked = (o.show_inspect_icon === true);
+  }
+  var count = Object.keys(o).length - (('list_type' in o) ? 1 : 0) - (('auto_reload' in o) ? 1 : 0) - (('show_inspect_icon' in o) ? 1 : 0);
   var qty = document.getElementById('domain_qty');
   while (qty.firstChild)
   {
@@ -37,7 +42,7 @@ function set_list(o)
     var e = document.getElementById('tbody');
     for (var i in o)
     {
-      if(i == 'list_type' || i == 'auto_reload')
+      if(i == 'list_type' || i == 'auto_reload' || i == 'show_inspect_icon')
       {
 	    continue;
       }    
@@ -213,6 +218,10 @@ function import_hosts(e)
         {
           clean[k] = o[k] !== false;
         }
+        else if (k === 'show_inspect_icon')
+        {
+          clean[k] = o[k] === true;
+        }
         else if (check_valid_host(k))
         {
           clean[k] = {'wild': o[k] && o[k].wild == 1 ? 1 : 0};
@@ -272,6 +281,14 @@ function search(e)
   {
     o.list_type = host_list.list_type;
   }
+  if ('auto_reload' in host_list)
+  {
+    o.auto_reload = host_list.auto_reload;
+  }
+  if ('show_inspect_icon' in host_list)
+  {
+    o.show_inspect_icon = host_list.show_inspect_icon;
+  }
   Object.keys(host_list).sort().forEach(function(k, i)
   {
     if(k.toLowerCase().indexOf(e.target.value.toLowerCase()) > -1)
@@ -280,7 +297,7 @@ function search(e)
     }
   });
 
-  var count = Object.keys(o).length - (('list_type' in o) ? 1 : 0) - (('auto_reload' in o) ? 1 : 0);
+  var count = Object.keys(o).length - (('list_type' in o) ? 1 : 0) - (('auto_reload' in o) ? 1 : 0) - (('show_inspect_icon' in o) ? 1 : 0);
   let qty = document.getElementById('domain_qty');
   while (qty.firstChild)
   {
@@ -310,6 +327,11 @@ document.getElementById('import_hosts').addEventListener('change',import_hosts);
 document.getElementById('list_type').addEventListener('change',event_list_type);
 document.getElementById('auto_reload').addEventListener('change', function(e){
   browser.storage.local.set({'auto_reload': e.target.checked}).then(function(){
+    background.main.get_whitelist();
+  });
+});
+document.getElementById('show_inspect_icon').addEventListener('change', function(e){
+  browser.storage.local.set({'show_inspect_icon': e.target.checked}).then(function(){
     background.main.get_whitelist();
   });
 });

@@ -73,6 +73,7 @@ var main = {
   ready: null,
   hostname: '',
   list_type: 'whitelist',
+  show_inspect_icon: false,
   get_whitelist: function()
   {
     let db = browser.storage.local.get();
@@ -94,6 +95,22 @@ var main = {
     {
       main.list_type = main.whitelist.list_type;
     }
+    main.show_inspect_icon = db && db.show_inspect_icon === true;
+    try {
+      browser.tabs.query({}).then(function(allTabs){
+        allTabs.forEach(function(t){
+          if (main.show_inspect_icon)
+          {
+            browser.pageAction.show(t.id);
+            browser.pageAction.setPopup({tabId: t.id, popup: '/popup/complete.html'});
+          }
+          else
+          {
+            browser.pageAction.hide(t.id);
+          }
+        });
+      });
+    } catch(e) {}
     return main.whitelist;
   },
   is_allowed: function(hostname)
@@ -137,6 +154,15 @@ var main = {
       else if (!(e.tabId in tabs))
       {
         tabs[e.tabId] = {'tab_host': hostname, 'scripts': [], 'whitelist': allowed};
+      }
+      if (main.show_inspect_icon)
+      {
+        browser.pageAction.show(e.tabId);
+        browser.pageAction.setPopup({tabId: e.tabId, popup: '/popup/complete.html'});
+      }
+      else
+      {
+        browser.pageAction.hide(e.tabId);
       }
 
       tabs[e.tabId].scripts.push(e.url);
@@ -222,7 +248,18 @@ var tab_click = {
 function activated_tab(e)
 {
   var tab = browser.tabs.get(e.tabId);
-  tab.then(set_icon, on_error);
+  tab.then(function(t){
+    set_icon(t);
+    if (main.show_inspect_icon)
+    {
+      browser.pageAction.show(e.tabId);
+      browser.pageAction.setPopup({tabId: e.tabId, popup: '/popup/complete.html'});
+    }
+    else
+    {
+      browser.pageAction.hide(e.tabId);
+    }
+  }, on_error);
 }
 
 function set_icon(e)
@@ -270,6 +307,23 @@ browser.browserAction.onClicked.addListener((e) => {
 
 browser.tabs.onActivated.addListener(activated_tab);
 
+browser.tabs.onUpdated.addListener(function(tabId, changeInfo, tab){
+  if (changeInfo.status === 'loading' || changeInfo.status === 'complete')
+  {
+    main.wait_ready().then(function(){
+      if (main.show_inspect_icon)
+      {
+        browser.pageAction.show(tabId);
+        browser.pageAction.setPopup({tabId: tabId, popup: '/popup/complete.html'});
+      }
+      else
+      {
+        browser.pageAction.hide(tabId);
+      }
+    });
+  }
+});
+
 browser.runtime.onInstalled.addListener(() => {
   browser.contextMenus.removeAll().then(() => {
     browser.contextMenus.create({
@@ -299,4 +353,20 @@ catch (e)
 {
 }
 
-main.wait_ready();
+main.wait_ready().then(function(){
+  try {
+    browser.tabs.query({}).then(function(allTabs){
+      allTabs.forEach(function(t){
+        if (main.show_inspect_icon && t.url && (t.url.startsWith('http://') || t.url.startsWith('https://')))
+        {
+          browser.pageAction.show(t.id);
+          browser.pageAction.setPopup({tabId: t.id, popup: '/popup/complete.html'});
+        }
+        else
+        {
+          browser.pageAction.hide(t.id);
+        }
+      });
+    });
+  } catch(e) {}
+});
