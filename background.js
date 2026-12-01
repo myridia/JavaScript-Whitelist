@@ -34,7 +34,12 @@ function hostname_from_url(url)
 {
   try
   {
-    return new URL(url).hostname.trim();
+    var u = new URL(url);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:')
+    {
+      return '';
+    }
+    return u.hostname.trim();
   }
   catch (err)
   {
