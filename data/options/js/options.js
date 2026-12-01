@@ -31,6 +31,7 @@ function set_host_list(o)
     qty.removeChild(qty.firstChild);
   }
   qty.appendChild(document.createTextNode(count + ' '));
+  render_fine_blocks();
 }
 
 function set_list(o)
@@ -222,6 +223,10 @@ function import_hosts(e)
         {
           clean[k] = o[k] === true;
         }
+        else if (k === 'fine_blocked_urls' && Array.isArray(o[k]))
+        {
+          clean[k] = o[k].filter(function(u){ return typeof u === 'string' && u.length > 0; });
+        }
         else if (check_valid_host(k))
         {
           clean[k] = {'wild': o[k] && o[k].wild == 1 ? 1 : 0};
@@ -305,6 +310,42 @@ function search(e)
   }
   qty.appendChild(document.createTextNode(count + ' '));
   set_list(o);
+}
+
+/******************************************
+Fine blocks
+*******************************************/
+function render_fine_blocks()
+{
+  var tbody = document.getElementById('fine_tbody');
+  if (!tbody) return;
+  while (tbody.firstChild)
+  {
+    tbody.removeChild(tbody.firstChild);
+  }
+  var urls = (background.main && background.main.fine_blocked_urls) ? background.main.fine_blocked_urls : [];
+  urls.forEach(function(url){
+    var tr = document.createElement('tr');
+    var tdU = document.createElement('td');
+    tdU.textContent = url;
+    tdU.title = url;
+    var tdA = document.createElement('td');
+    var btn = document.createElement('button');
+    btn.textContent = 'Remove';
+    btn.addEventListener('click', function(){
+      background.removeFineBlock(url);
+      setTimeout(function(){
+        browser.storage.local.get().then(function(db){
+          background.main.set_whitelist(db);
+          render_fine_blocks();
+        });
+      }, 200);
+    });
+    tdA.appendChild(btn);
+    tr.appendChild(tdU);
+    tr.appendChild(tdA);
+    tbody.appendChild(tr);
+  });
 }
 
 /******************************************

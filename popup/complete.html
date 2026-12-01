@@ -1,16 +1,20 @@
 <!DOCTYPE html>
 <html>
-  <head>
-  <meta charset="UTF-8">     
+<head>
+  <meta charset="UTF-8">
   <link href="css/screen.css" rel="stylesheet" type="text/css" />
-  <title>Options :: Whitelist JavaScript</title>
-  </head>
-  <body>
-    <h1>Mode: <em id="list_type"></em> </h1>
-    <p>Scripts:</p>
-    <ul id="list">
-    </uL>  
-    <script src="js/popup.js"></script>  
-  </body>
+  <title>Inspect — Whitelist JavaScript</title>
+</head>
+<body>
+  <h1>Mode: <em id="list_type"></em></h1>
+  <p class="hint">Uncheck a source to block it even if the domain is allowed.</p>
+  <table id="sources-table">
+    <thead>
+      <tr><th>Block</th><th>Source URL</th></tr>
+    </thead>
+    <tbody id="list"></tbody>
+  </table>
+  <p id="empty" style="display:none;">No script sources recorded yet for this tab.</p>
+  <script src="js/popup.js"></script>
+</body>
 </html>
-  

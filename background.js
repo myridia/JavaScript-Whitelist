@@ -74,6 +74,8 @@ var main = {
   hostname: '',
   list_type: 'whitelist',
   show_inspect_icon: false,
+  fine_blocks: {},
+  fine_blocked_urls: [],
   get_whitelist: function()
   {
     let db = browser.storage.local.get();
@@ -96,6 +98,12 @@ var main = {
       main.list_type = main.whitelist.list_type;
     }
     main.show_inspect_icon = db && db.show_inspect_icon === true;
+    main.fine_blocks = (db && db.fine_blocks && typeof db.fine_blocks === 'object') ? db.fine_blocks : {};
+    if (Array.isArray(db && db.fine_blocked_urls)) {
+      main.fine_blocked_urls = db.fine_blocked_urls.slice();
+    } else {
+      main.fine_blocked_urls = [];
+    }
     try {
       browser.tabs.query({}).then(function(allTabs){
         allTabs.forEach(function(t){
@@ -291,6 +299,29 @@ function set_icons(e)
   return false;
 }
 
+function addFineBlock(url)
+{
+  if (!url) return;
+  main.wait_ready().then(function(){
+    if (!main.fine_blocked_urls) main.fine_blocked_urls = [];
+    if (main.fine_blocked_urls.indexOf(url) < 0)
+    {
+      main.fine_blocked_urls.push(url);
+      browser.storage.local.set({fine_blocked_urls: main.fine_blocked_urls});
+    }
+  });
+}
+
+function removeFineBlock(url)
+{
+  if (!url) return;
+  main.wait_ready().then(function(){
+    if (!main.fine_blocked_urls) main.fine_blocked_urls = [];
+    main.fine_blocked_urls = main.fine_blocked_urls.filter(function(u){ return u !== url; });
+    browser.storage.local.set({fine_blocked_urls: main.fine_blocked_urls});
+  });
+}
+
 browser.webRequest.onHeadersReceived.addListener(
   main.listen,
   {
@@ -298,6 +329,18 @@ browser.webRequest.onHeadersReceived.addListener(
     'types': ['main_frame', 'sub_frame']
   },
   ['blocking', 'responseHeaders']
+);
+
+browser.webRequest.onBeforeRequest.addListener(
+  function(details){
+    if (main.fine_blocked_urls && main.fine_blocked_urls.indexOf(details.url) >= 0)
+    {
+      return {cancel: true};
+    }
+    return {};
+  },
+  {urls: ['<all_urls>'], types: ['script', 'xmlhttprequest', 'sub_frame']},
+  ['blocking']
 );
 
 browser.browserAction.onClicked.addListener((e) => {
