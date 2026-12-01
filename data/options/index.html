@@ -6,14 +6,17 @@
 </head>
 <body>
   <h2>
-    <select id="list_type">
+    <select id="list_type" title="Whitelist: allow only listed sites. Blacklist: block only listed sites.">
      <option value="whitelist">Whitelist</option>
      <option value="blacklist">Blacklist</option>
     </select>
   </h2>
   <div>
+    <label title="Reload the active tab after clicking the toolbar toggle."><input type="checkbox" id="auto_reload"> Auto reload tab after toggle</label>
+  </div>
+  <div>
     <button id="delete_hosts">Delete All</button>
-    <button id="export_hosts">Export</button><br/>    
+    <button id="export_hosts">Export</button><br/>
     Import: <input type="file" id="import_hosts">
   </div>
 
@@ -25,16 +28,16 @@
   <div class="host_list">
   <table>
     <thead>
-      <tr><th><span id="domain_qty"></span>Domains</th><th>Wildcard</th><th>Action</th></tr>
+      <tr><th><span id="domain_qty"></span>Domains (hostnames)</th><th title="Allow all subdomains of this base domain.">Wildcard</th><th>Action</th></tr>
       <tr>
-	<th><input type="text" name="host" id="host"/></th>
+	<th><input type="text" name="host" id="host" title="Enter a hostname, e.g. example.com"/></th>
 	<th>
-        <select id="wild">
+        <select id="wild" title="Allow all subdomains of this base domain.">
           <option value="yes">Yes</option>
           <option value="no">No</option>
         </select>
         </th>
-        <th><button id="add_host">Add</button></th></tr>      
+        <th><button id="add_host" title="Add this hostname to the list.">Add</button></th></tr>      
    </thead>
    <tbody id="tbody">
    </tbody>

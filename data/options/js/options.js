@@ -14,7 +14,12 @@ function set_host_list(o)
 {
   host_list = o;
   set_list(o);
-  var count = Object.keys(o).length - (('list_type' in o) ? 1 : 0);
+  var ar = document.getElementById('auto_reload');
+  if (ar)
+  {
+    ar.checked = (o.auto_reload !== false);
+  }
+  var count = Object.keys(o).length - (('list_type' in o) ? 1 : 0) - (('auto_reload' in o) ? 1 : 0);
   var qty = document.getElementById('domain_qty');
   while (qty.firstChild)
   {
@@ -32,7 +37,7 @@ function set_list(o)
     var e = document.getElementById('tbody');
     for (var i in o)
     {
-      if(i == 'list_type')
+      if(i == 'list_type' || i == 'auto_reload')
       {
 	    continue;
       }    
@@ -204,6 +209,10 @@ function import_hosts(e)
             clean[k] = o[k];
           }
         }
+        else if (k === 'auto_reload')
+        {
+          clean[k] = o[k] !== false;
+        }
         else if (check_valid_host(k))
         {
           clean[k] = {'wild': o[k] && o[k].wild == 1 ? 1 : 0};
@@ -271,7 +280,7 @@ function search(e)
     }
   });
 
-  var count = Object.keys(o).length - (('list_type' in o) ? 1 : 0);
+  var count = Object.keys(o).length - (('list_type' in o) ? 1 : 0) - (('auto_reload' in o) ? 1 : 0);
   let qty = document.getElementById('domain_qty');
   while (qty.firstChild)
   {
@@ -299,6 +308,11 @@ document.getElementById('delete_hosts').addEventListener('click',delete_hosts);
 document.getElementById('export_hosts').addEventListener('click',export_hosts);
 document.getElementById('import_hosts').addEventListener('change',import_hosts);
 document.getElementById('list_type').addEventListener('change',event_list_type);
+document.getElementById('auto_reload').addEventListener('change', function(e){
+  browser.storage.local.set({'auto_reload': e.target.checked}).then(function(){
+    background.main.get_whitelist();
+  });
+});
 document.getElementById("search").addEventListener("keyup", search);
 
 //document.getElementById('fill').addEventListener('click',fill_random_hosts);

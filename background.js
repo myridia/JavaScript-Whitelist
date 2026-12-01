@@ -172,6 +172,10 @@ function db_updated()
 {
   return main.get_whitelist().then(function()
   {
+    if (main.whitelist.auto_reload === false)
+    {
+      return;
+    }
     return browser.tabs.reload({bypassCache: true});
   }, on_error);
 }
@@ -260,5 +264,34 @@ browser.browserAction.onClicked.addListener((e) => {
 });
 
 browser.tabs.onActivated.addListener(activated_tab);
+
+browser.runtime.onInstalled.addListener(() => {
+  browser.contextMenus.removeAll().then(() => {
+    browser.contextMenus.create({
+      id: 'open-settings',
+      title: 'Settings',
+      contexts: ['browser_action']
+    });
+  });
+});
+
+browser.contextMenus.onClicked.addListener((info) => {
+  if (info.menuItemId === 'open-settings')
+  {
+    browser.runtime.openOptionsPage();
+  }
+});
+
+try
+{
+  browser.contextMenus.create({
+    id: 'open-settings',
+    title: 'Settings',
+    contexts: ['browser_action']
+  });
+}
+catch (e)
+{
+}
 
 main.wait_ready();
