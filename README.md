@@ -2,32 +2,73 @@
 
 # JavaScript-Whitelist
 
-Firefox WebExtension that blocks JavaScript by default and runs it only on allowed sites.
+A Firefox WebExtension that controls JavaScript per site. JavaScript is off by
+default; only whitelisted domains (optionally including wildcard subdomains) may
+run it. Also published on AMO as **Whitelist or Blacklist JavaScript**:
+<https://addons.mozilla.org/en-US/firefox/addon/whitelist-javascript/>.
 
-## Features
+## What it does
 
-- Toolbar button toggles JavaScript for the current hostname.
-- Options page adds, removes, searches, imports and exports entries.
-- Wildcard entries allow all subdomains of a base domain.
-- Whitelist mode (default) and blacklist mode.
-- Works fully offline; no remote service.
+- JavaScript is blocked on every site by default.
+- Whitelist mode: only listed domains may run JavaScript.
+- Blacklist mode: listed domains are blocked, everything else may run.
+- Wildcard per entry: allow or block all subdomains of a base domain.
+- Click the toolbar button to toggle the current site on/off the list.
+- Add, remove, clear, import and export entries on the options page.
+- Inspect popup (address-bar icon) lists the JavaScript sources, page and
+  sub-frame URLs recorded for the tab and lets you block individual URLs
+  (fine-blocking) even when the domain is allowed.
 
-## Install
+## Icons
 
-Install “Whitelist or Blacklist JavaScript” from Add-ons Mozilla:
-https://addons.mozilla.org/en-US/firefox/addon/whitelist-javascript/
+Two icons show the state of the current site:
 
-For local development, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `manifest.json` in this repository. The unpacked files at the repository root are the source of truth; `dist/*.xpi` is the signed AMO package.
+- **Toolbar icon** — hazard when JavaScript is blocked here, OK when allowed.
+  Clicking it toggles the site on/off the list.
+- **Address-bar icon** — the same hazard/OK state, one per tab. Clicking it
+  opens the inspect popup with the requests recorded for that tab, where you
+  can fine-block individual URLs.
 
-## Project layout
+## Options
 
-- `background.js` — request blocking, hostname state and toolbar icon.
-- `popup/` — page-action popup showing mode and scripts seen for the tab.
-- `data/options/` — options page.
-- `data/icons/` — toolbar and extension icons.
-- `pages/public/` — documentation site deployed by GitHub Pages.
-- `ask.sh` / `ask.d/` — generated task menu; there is no compile step.
+- **List type** — `whitelist` (default) or `blacklist`.
+- **Auto reload tab after toggle** — reload the active tab after a change
+  (on by default).
+- **Domains table** — search, add with wildcard yes/no, toggle wildcard, remove,
+  delete all.
+- **Import / Export** — the whole stored list as JSON.
+- **Fine-blocked sources** — URLs blocked from the inspect popup; remove one to
+  unblock it.
+
+Settings are stored with `browser.storage.local`.
+
+## Permissions
+
+`storage`, `<all_urls>`, `webRequest`, `webRequestBlocking`, `tabs`,
+`downloads`, `contextMenus`.
+
+## Structure
+
+```
+background.js        background script (request blocking, toggling, per-tab icons)
+manifest.json        Manifest V2 definition
+popup/               inspect popup (JS sources and frames, fine-block)
+data/options/        options page (list management, import/export)
+data/icons/          hazard icons; allowed state under n/ (i/ is unused legacy)
+dist/                signed XPI as shipped on AMO (not the source of truth)
+```
+
+Source files live at the repo root in unpacked form; there is no build step.
+`dist/whitelist_javascript-1.8.5resigned1.xpi` is the signed package and is a
+zip archive.
+
+## Install (development)
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Choose **Load Temporary Add-on…** and pick `manifest.json` from this repo.
+
+Permanent installation uses the signed build from AMO.
 
 ## License
 
-GPL-3.0-only. See `LICENSE`.
+GPL-3.0-only. See [LICENSE](LICENSE).

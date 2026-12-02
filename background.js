@@ -73,7 +73,6 @@ var main = {
   ready: null,
   hostname: '',
   list_type: 'whitelist',
-  show_inspect_icon: false,
   fine_blocks: {},
   fine_blocked_urls: [],
   get_whitelist: function()
@@ -97,28 +96,13 @@ var main = {
     {
       main.list_type = main.whitelist.list_type;
     }
-    main.show_inspect_icon = db && db.show_inspect_icon === true;
     main.fine_blocks = (db && db.fine_blocks && typeof db.fine_blocks === 'object') ? db.fine_blocks : {};
     if (Array.isArray(db && db.fine_blocked_urls)) {
       main.fine_blocked_urls = db.fine_blocked_urls.slice();
     } else {
       main.fine_blocked_urls = [];
     }
-    try {
-      browser.tabs.query({}).then(function(allTabs){
-        allTabs.forEach(function(t){
-          if (main.show_inspect_icon)
-          {
-            browser.pageAction.show(t.id);
-            browser.pageAction.setPopup({tabId: t.id, popup: '/popup/complete.html'});
-          }
-          else
-          {
-            browser.pageAction.hide(t.id);
-          }
-        });
-      });
-    } catch(e) {}
+    refresh_pages();
     return main.whitelist;
   },
   is_allowed: function(hostname)
@@ -158,24 +142,14 @@ var main = {
         main.hostname = hostname;
         tabs[e.tabId] = {'tab_host': hostname, 'scripts': [], 'whitelist': allowed};
         set_icons(allowed);
+        set_page_icon(e.tabId, hostname, allowed);
       }
       else if (!(e.tabId in tabs))
       {
         tabs[e.tabId] = {'tab_host': hostname, 'scripts': [], 'whitelist': allowed};
       }
-      if (main.show_inspect_icon)
-      {
-        browser.pageAction.show(e.tabId);
-        browser.pageAction.setPopup({tabId: e.tabId, popup: '/popup/complete.html'});
-      }
-      else
-      {
-        browser.pageAction.hide(e.tabId);
-      }
 
-      tabs[e.tabId].scripts.push(e.url);
-      tabs[e.tabId].scripts = tabs[e.tabId].scripts.filter((v, i) => tabs[e.tabId].scripts.indexOf(v) === i);
-      tabs[e.tabId].scripts.sort();
+      record_request(e);
 
       if (allowed)
       {
@@ -219,7 +193,7 @@ function db_updated()
   }, on_error);
 }
 
-function toggle_host(hostname)
+function toggle_host(hostname, tabId)
 {
   if (!hostname)
   {
@@ -233,7 +207,12 @@ function toggle_host(hostname)
     var db = {};
     db[hostname] = {'wild': 0};
     var op = remove ? browser.storage.local.remove(hostname) : browser.storage.local.set(db);
-    set_icons(mode === 'whitelist' ? !remove : remove);
+    var allowed = mode === 'whitelist' ? !remove : remove;
+    set_icons(allowed);
+    if (typeof tabId === 'number')
+    {
+      set_page_icon(tabId, hostname, allowed);
+    }
     return op.then(db_updated);
   }, on_error);
 }
@@ -249,41 +228,68 @@ var tab_click = {
   },
   process: function(tab)
   {
-    toggle_host(hostname_from_url(tab.url));
+    toggle_host(hostname_from_url(tab.url), tab.id);
   }
 };
 
 function activated_tab(e)
 {
   var tab = browser.tabs.get(e.tabId);
-  tab.then(function(t){
-    set_icon(t);
-    if (main.show_inspect_icon)
-    {
-      browser.pageAction.show(e.tabId);
-      browser.pageAction.setPopup({tabId: e.tabId, popup: '/popup/complete.html'});
-    }
-    else
-    {
-      browser.pageAction.hide(e.tabId);
-    }
-  }, on_error);
+  tab.then(set_icon, on_error);
 }
 
-function set_icon(e)
+function set_icon(t)
 {
-  var hostname = hostname_from_url(e.url);
-  if ((e.id in tabs))
+  var hostname = hostname_from_url(t.url);
+  if (!hostname)
   {
-    set_icons(tabs[e.id].whitelist);
+    browser.pageAction.hide(t.id);
+    return;
   }
-  else if (hostname)
+  if ((t.id in tabs))
+  {
+    set_icons(tabs[t.id].whitelist);
+    set_page_icon(t.id, hostname, tabs[t.id].whitelist);
+  }
+  else
   {
     main.wait_ready().then(function()
     {
-      main.is_in_whitelist(hostname);
+      set_page_icon(t.id, hostname, main.is_in_whitelist(hostname));
     }, on_error);
   }
+}
+
+function icon_paths(path)
+{
+  return {
+    '16': 'data/icons' + path + '/16.png',
+    '32': 'data/icons' + path + '/32.png',
+    '64': 'data/icons' + path + '/64.png'
+  };
+}
+
+function set_page_icon(tabId, hostname, allowed)
+{
+  if (!hostname)
+  {
+    browser.pageAction.hide(tabId);
+    return;
+  }
+  browser.pageAction.setIcon({tabId: tabId, path: icon_paths(allowed ? '/n' : '')});
+  browser.pageAction.setTitle({tabId: tabId, title: allowed ? 'JavaScript is enabled' : 'JavaScript is disabled'});
+  browser.pageAction.setPopup({tabId: tabId, popup: '/popup/complete.html'});
+  browser.pageAction.show(tabId);
+}
+
+function refresh_pages()
+{
+  browser.tabs.query({}).then(function(allTabs){
+    allTabs.forEach(function(t){
+      var hostname = hostname_from_url(t.url || '');
+      set_page_icon(t.id, hostname, main.is_allowed(hostname));
+    });
+  }, on_error);
 }
 
 function set_icons(e)
@@ -297,6 +303,24 @@ function set_icons(e)
   app.icon();
   app.title('JavaScript is disabled');
   return false;
+}
+
+function record_request(e)
+{
+  if (typeof e.tabId !== 'number' || e.tabId < 0)
+  {
+    return;
+  }
+  if (!(e.tabId in tabs))
+  {
+    tabs[e.tabId] = {'tab_host': '', 'scripts': [], 'whitelist': false};
+  }
+  var scripts = tabs[e.tabId].scripts;
+  if (scripts.indexOf(e.url) < 0)
+  {
+    scripts.push(e.url);
+    scripts.sort();
+  }
 }
 
 function addFineBlock(url)
@@ -333,6 +357,10 @@ browser.webRequest.onHeadersReceived.addListener(
 
 browser.webRequest.onBeforeRequest.addListener(
   function(details){
+    if (details.type === 'script' || details.type === 'sub_frame')
+    {
+      record_request(details);
+    }
     if (main.fine_blocked_urls && main.fine_blocked_urls.indexOf(details.url) >= 0)
     {
       return {cancel: true};
@@ -351,20 +379,14 @@ browser.browserAction.onClicked.addListener((e) => {
 browser.tabs.onActivated.addListener(activated_tab);
 
 browser.tabs.onUpdated.addListener(function(tabId, changeInfo, tab){
-  if (changeInfo.status === 'loading' || changeInfo.status === 'complete')
+  if (changeInfo.status !== 'loading' && changeInfo.status !== 'complete')
   {
-    main.wait_ready().then(function(){
-      if (main.show_inspect_icon)
-      {
-        browser.pageAction.show(tabId);
-        browser.pageAction.setPopup({tabId: tabId, popup: '/popup/complete.html'});
-      }
-      else
-      {
-        browser.pageAction.hide(tabId);
-      }
-    });
+    return;
   }
+  main.wait_ready().then(function(){
+    var hostname = hostname_from_url(tab.url || '');
+    set_page_icon(tabId, hostname, main.is_allowed(hostname));
+  }, on_error);
 });
 
 browser.runtime.onInstalled.addListener(() => {
@@ -396,20 +418,4 @@ catch (e)
 {
 }
 
-main.wait_ready().then(function(){
-  try {
-    browser.tabs.query({}).then(function(allTabs){
-      allTabs.forEach(function(t){
-        if (main.show_inspect_icon && t.url && (t.url.startsWith('http://') || t.url.startsWith('https://')))
-        {
-          browser.pageAction.show(t.id);
-          browser.pageAction.setPopup({tabId: t.id, popup: '/popup/complete.html'});
-        }
-        else
-        {
-          browser.pageAction.hide(t.id);
-        }
-      });
-    });
-  } catch(e) {}
-});
+main.wait_ready().then(refresh_pages, on_error);
