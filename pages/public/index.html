@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Whitelist JavaScript — Firefox Extension</title>
+  <style>
+    :root { --accent: #07296c; --bg: #f7f8fb; --card: #fff; --border: #e2e5ea; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: #1a1a1a; background: var(--bg); line-height: 1.6; }
+    header { background: var(--accent); color: #fff; padding: 2.5rem 1.5rem; }
+    header .inner, main, footer { max-width: 52rem; margin: 0 auto; }
+    header h1 { margin: 0 0 0.5rem 0; font-size: 2rem; }
+    header p { margin: 0; opacity: 0.95; max-width: 40rem; }
+    main { padding: 2rem 1.5rem 3rem; }
+    section { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
+    h2 { margin-top: 0; color: var(--accent); font-size: 1.35rem; border-bottom: 2px solid var(--border); padding-bottom: 0.4rem; }
+    h3 { margin-bottom: 0.35rem; font-size: 1.1rem; }
+    ul, ol { padding-left: 1.35rem; }
+    li { margin: 0.35rem 0; }
+    code { background: #eef0f4; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.92em; }
+    a { color: var(--accent); }
+    .btn { display: inline-block; margin-top: 0.75rem; padding: 0.6rem 1.1rem; background: #fff; color: var(--accent); text-decoration: none; border-radius: 6px; font-weight: 600; }
+    .btn:hover { background: #e8eefc; }
+    .muted { color: #555; font-size: 0.95rem; }
+    footer { padding: 0 1.5rem 2rem; color: #555; font-size: 0.9rem; }
+    .grid { display: grid; gap: 1rem; }
+    @media (min-width: 640px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <h1>Whitelist JavaScript</h1>
+      <p>A Firefox WebExtension that blocks JavaScript by default and lets you allow only the sites you trust (or block only specific sites in blacklist mode).</p>
+      <a class="btn" href="https://addons.mozilla.org/en-US/firefox/addon/whitelist-javascript/">Get it on Firefox Add-ons</a>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2>What it does</h2>
+      <p>When installed, the extension helps prevent unwanted JavaScript execution. In the default <strong>whitelist</strong> mode, JavaScript is blocked on sites unless you explicitly allow them. You can switch to <strong>blacklist</strong> mode to allow JavaScript everywhere except listed sites.</p>
+      <ul>
+        <li>Blocks JavaScript on pages by injecting a restrictive Content Security Policy for document/sub-document responses (default behavior aims to disable scripts until allowed).</li>
+        <li>Works entirely in your browser using Firefox extension storage; no account or remote server is required.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Key features</h2>
+      <div class="grid grid-2">
+        <div>
+          <h3>Toolbar control</h3>
+          <p>Click the toolbar icon to toggle JavaScript permission for the current site’s hostname. By default the active tab reloads after a toggle so the change takes effect immediately (you can disable this in Settings).</p>
+        </div>
+        <div>
+          <h3>Settings menu</h3>
+          <p>Right-click the toolbar icon and choose <strong>Settings</strong> to open the options page.</p>
+        </div>
+        <div>
+          <h3>Whitelist &amp; blacklist</h3>
+          <p>Choose mode in Settings: <strong>Whitelist</strong> (allow only listed sites) or <strong>Blacklist</strong> (block only listed sites).</p>
+        </div>
+        <div>
+          <h3>Wildcard subdomains</h3>
+          <p>Add a hostname with wildcard enabled to allow (or match, depending on mode logic) all subdomains of that base domain (e.g. allow <code>example.com</code> and its subdomains when wildcard is Yes).</p>
+        </div>
+        <div>
+          <h3>Import / export</h3>
+          <p>Export your rules to a JSON file and import them later. Imports validate hostnames and preserve supported settings keys.</p>
+        </div>
+        <div>
+          <h3>Inspect icon (optional)</h3>
+          <p>Enable <strong>“Show inspect icon in address bar”</strong> in Settings to show a page action icon. Its popup lists requests seen for the current tab; you can uncheck specific sources to block just those (fine-tuning) even if the site is otherwise allowed.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Installation</h2>
+      <h3>From Firefox Add-ons (recommended)</h3>
+      <p>Install the published version from <a href="https://addons.mozilla.org/en-US/firefox/addon/whitelist-javascript/">addons.mozilla.org</a>.</p>
+      <h3>Load temporarily for development</h3>
+      <ol>
+        <li>Open <code>about:debugging#/runtime/this-firefox</code> in Firefox.</li>
+        <li>Click <strong>Load Temporary Add-on…</strong></li>
+        <li>Select the extension’s <code>manifest.json</code> from the source folder.</li>
+      </ol>
+      <p class="muted">Temporary add-ons are removed when Firefox restarts. Reload the add-on after you change source files.</p>
+    </section>
+
+    <section>
+      <h2>How to use</h2>
+      <h3>1) Toggle the current site</h3>
+      <ol>
+        <li>Visit a website (HTTP/HTTPS).</li>
+        <li>Click the toolbar icon to add or remove the current hostname from your rules (behavior depends on whitelist vs blacklist mode).</li>
+        <li>If <strong>Auto reload tab after toggle</strong> is on (default), the tab reloads so the new rule applies immediately.</li>
+      </ol>
+
+      <h3>2) Open Settings</h3>
+      <p>Right-click the toolbar icon → <strong>Settings</strong>, or open the extension’s options page from Firefox’s add-ons manager.</p>
+
+      <h3>3) Manage the list in Settings</h3>
+      <ul>
+        <li>Select <strong>Whitelist</strong> or <strong>Blacklist</strong> mode.</li>
+        <li>Add a hostname manually (e.g. <code>example.com</code>) and choose whether <strong>Wildcard</strong> is Yes to include subdomains.</li>
+        <li>Use <strong>Search</strong> to filter the table, <strong>Remove</strong> to delete entries, or <strong>Delete All</strong> to clear stored rules (with confirmation in normal use).</li>
+        <li>Use <strong>Export</strong> to download a JSON backup; use <strong>Import</strong> to load a previously exported file.</li>
+      </ul>
+
+      <h3>4) Optional: inspect icon</h3>
+      <p>Turn on <strong>Show inspect icon in address bar</strong> in Settings. When enabled, an icon appears in the address bar on pages; clicking it opens a popup showing the mode and sources seen for that tab. Uncheck a source to block only that URL (fine-tuning) while keeping the rest of the site allowed.</p>
+    </section>
+
+    <section>
+      <h2>Tips</h2>
+      <ul>
+        <li>After changing rules, if you disabled auto-reload, refresh the tab manually.</li>
+        <li>Wildcard entries apply to subdomains of the base domain according to the extension’s matching rules.</li>
+        <li>If a site still behaves oddly, try reloading the tab after toggling, and check whether the site requires scripts from multiple subdomains (consider wildcard or adding those hosts).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Privacy</h2>
+      <p>This extension stores your whitelist/blacklist and preferences locally in Firefox extension storage. It does not send your browsing list to external services as part of normal operation.</p>
+    </section>
+
+    <section>
+      <h2>Source &amp; links</h2>
+      <ul>
+        <li>Source code: <a href="https://github.com/veto64/JavaScript-Whitelist">github.com/veto64/JavaScript-Whitelist</a></li>
+        <li>Firefox Add-ons: <a href="https://addons.mozilla.org/en-US/firefox/addon/whitelist-javascript/">Whitelist JavaScript</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>Whitelist JavaScript — documentation site. Built for GitHub Pages from <code>pages/public/</code>.</p>
+  </footer>
+</body>
+</html>

@@ -2,6 +2,8 @@
   margin: 0;
   padding: 0;
   border: 0;
+  user-select: text;
+  -moz-user-select: text;
 }
 body { 
  padding: 10px;
@@ -10,16 +12,49 @@ body {
 }
 
 h1 {
-  font-size: small
+  font-size: small;
 }
 
-button {
-  cursor:pointer;
-  background-color:#aaa;
-  min-width:100px;
-  text-align:center;
- }
+.hint {
+  font-size: 11px;
+  color: #333;
+  margin: 6px 0;
+}
 
-#list input{
-  color:red;
+#sources-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  user-select: text;
+  cursor: text;
+}
+
+#sources-table th, #sources-table td {
+  border: 1px solid #999;
+  padding: 4px;
+  text-align: left;
+  vertical-align: top;
+}
+
+#sources-table th:first-child, #sources-table td:first-child {
+  width: 50px;
+  text-align: center;
+}
+
+#sources-table td:nth-child(2) {
+  word-break: break-all;
+  white-space: normal;
+  max-width: 400px;
+}
+
+#sources-table th:last-child, #sources-table td:last-child {
+  width: 70px;
+  text-align: center;
+}
+
+#sources-table button {
+  border: 1px solid #777;
+  padding: 2px 6px;
+  background-color: #eee;
+  cursor: pointer;
 }

@@ -1,37 +1,99 @@
-    body { 
-      padding: 10px;
-      background-color: #ddd;
-     }
-    input {
-      margin:10px 0;
-      cursor:pointer;
-      background-color:#ddd;
-      min-width:100px;
-      text-align:left;    
-    }
-    table {
-      background-color: #ddd;
-      margin:8px 0 0 0;
-      border: solid 1px #000;
-      border-collapse: collapse;
-    }
-    table td,table th {
-      border: solid 1px #000;
-      padding:3px;
-    }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 16px;
+  max-width: 960px;
+  color: #1a1a1a;
+  background: #f4f4f4;
+}
 
-    table input{
-      background-color:#fff;
-    }
-    button {
-      cursor:pointer;
-      background-color:#aaa;
-      min-width:100px;
-      text-align:center;
-    }
+h2 {
+  margin: 0 0 12px 0;
+  font-weight: 600;
+}
 
- .host_list{
-  overflow:auto;
-  width:500px;
-  height:300px;
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  cursor: pointer;
+}
+
+input[type="text"],
+select,
+input[type="file"] {
+  padding: 6px 8px;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+}
+
+input[type="text"] {
+  min-width: 220px;
+}
+
+button {
+  padding: 6px 12px;
+  border: 1px solid #888;
+  border-radius: 4px;
+  background: #e8e8e8;
+  cursor: pointer;
+  font: inherit;
+}
+
+button:hover {
+  background: #ddd;
+}
+
+div {
+  margin: 8px 0;
+}
+
+.host_list {
+  overflow: auto;
+  max-height: 60vh;
+  min-height: 200px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #fff;
+  margin-top: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  background: #eaeaea;
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 2px solid #bbb;
+  font-weight: 600;
+  z-index: 1;
+}
+
+tbody td {
+  padding: 8px;
+  border-bottom: 1px solid #e0e0e0;
+  vertical-align: middle;
+}
+
+tbody tr:nth-child(even) {
+  background: #fafafa;
+}
+
+tbody tr:hover {
+  background: #f0f6ff;
+}
+
+#domain_qty {
+  font-weight: 600;
+  color: #333;
 }
