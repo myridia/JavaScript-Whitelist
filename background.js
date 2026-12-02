@@ -75,6 +75,7 @@ var main = {
   list_type: 'whitelist',
   fine_blocks: {},
   fine_blocked_urls: [],
+  fine_allowed_urls: [],
   get_whitelist: function()
   {
     let db = browser.storage.local.get();
@@ -92,15 +93,17 @@ var main = {
   set_whitelist: function(db)
   {
     main.whitelist = db || {};
-    if (main.whitelist.list_type)
-    {
-      main.list_type = main.whitelist.list_type;
-    }
+    main.list_type = (main.whitelist.list_type === 'blacklist') ? 'blacklist' : 'whitelist';
     main.fine_blocks = (db && db.fine_blocks && typeof db.fine_blocks === 'object') ? db.fine_blocks : {};
     if (Array.isArray(db && db.fine_blocked_urls)) {
       main.fine_blocked_urls = db.fine_blocked_urls.slice();
     } else {
       main.fine_blocked_urls = [];
+    }
+    if (Array.isArray(db && db.fine_allowed_urls)) {
+      main.fine_allowed_urls = db.fine_allowed_urls.slice();
+    } else {
+      main.fine_allowed_urls = [];
     }
     refresh_pages();
     return main.whitelist;
@@ -149,17 +152,15 @@ var main = {
         tabs[e.tabId] = {'tab_host': hostname, 'scripts': [], 'whitelist': allowed};
       }
 
-      record_request(e);
-
       if (allowed)
       {
-        return false;
+        return {};
       }
 
       let responseHeaders = e.responseHeaders || [];
       responseHeaders.push({
         'name': 'Content-Security-Policy',
-        'value': 'script-src \'none\''
+        'value': "script-src *; worker-src 'none'"
       });
       return {responseHeaders};
     }, on_error);
@@ -211,6 +212,10 @@ function toggle_host(hostname, tabId)
     set_icons(allowed);
     if (typeof tabId === 'number')
     {
+      if (tabId in tabs)
+      {
+        tabs[tabId].whitelist = allowed;
+      }
       set_page_icon(tabId, hostname, allowed);
     }
     return op.then(db_updated);
@@ -287,7 +292,12 @@ function refresh_pages()
   browser.tabs.query({}).then(function(allTabs){
     allTabs.forEach(function(t){
       var hostname = hostname_from_url(t.url || '');
-      set_page_icon(t.id, hostname, main.is_allowed(hostname));
+      var allowed = main.is_allowed(hostname);
+      if (t.id in tabs)
+      {
+        tabs[t.id].whitelist = allowed;
+      }
+      set_page_icon(t.id, hostname, allowed);
     });
   }, on_error);
 }
@@ -346,6 +356,48 @@ function removeFineBlock(url)
   });
 }
 
+function addFineAllow(url)
+{
+  if (!url) return;
+  main.wait_ready().then(function(){
+    if (!main.fine_allowed_urls) main.fine_allowed_urls = [];
+    if (main.fine_allowed_urls.indexOf(url) < 0)
+    {
+      main.fine_allowed_urls.push(url);
+      browser.storage.local.set({fine_allowed_urls: main.fine_allowed_urls});
+    }
+  });
+}
+
+function removeFineAllow(url)
+{
+  if (!url) return;
+  main.wait_ready().then(function(){
+    if (!main.fine_allowed_urls) main.fine_allowed_urls = [];
+    main.fine_allowed_urls = main.fine_allowed_urls.filter(function(u){ return u !== url; });
+    browser.storage.local.set({fine_allowed_urls: main.fine_allowed_urls});
+  });
+}
+
+function request_document_allowed(details)
+{
+  var doc_url = details.documentUrl || details.originUrl || '';
+  if (doc_url && main.fine_allowed_urls && main.fine_allowed_urls.indexOf(doc_url) >= 0)
+  {
+    return true;
+  }
+  var doc_host = hostname_from_url(doc_url);
+  if (doc_host)
+  {
+    return main.is_allowed(doc_host);
+  }
+  if (details.tabId >= 0 && (details.tabId in tabs) && tabs[details.tabId].tab_host)
+  {
+    return main.is_allowed(tabs[details.tabId].tab_host);
+  }
+  return true;
+}
+
 browser.webRequest.onHeadersReceived.addListener(
   main.listen,
   {
@@ -364,6 +416,13 @@ browser.webRequest.onBeforeRequest.addListener(
     if (main.fine_blocked_urls && main.fine_blocked_urls.indexOf(details.url) >= 0)
     {
       return {cancel: true};
+    }
+    if (details.type === 'script' && !request_document_allowed(details))
+    {
+      if (!(main.fine_allowed_urls && main.fine_allowed_urls.indexOf(details.url) >= 0))
+      {
+        return {cancel: true};
+      }
     }
     return {};
   },

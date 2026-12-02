@@ -15,9 +15,10 @@ run it. Also published on AMO as **Whitelist or Blacklist JavaScript**:
 - Wildcard per entry: allow or block all subdomains of a base domain.
 - Click the toolbar button to toggle the current site on/off the list.
 - Add, remove, clear, import and export entries on the options page.
-- Inspect popup (address-bar icon) lists the JavaScript sources, page and
-  sub-frame URLs recorded for the tab and lets you block individual URLs
-  (fine-blocking) even when the domain is allowed.
+- Inspect popup (address-bar icon) lists the JavaScript sources and sub-frame
+  URLs recorded for the tab and lets you copy any URL. It fine-tunes both ways:
+  on an allowed site you can block individual sources, and on a blocked site you
+  can allow individual sources (inline scripts stay blocked).
 
 ## Icons
 
@@ -27,7 +28,8 @@ Two icons show the state of the current site:
   Clicking it toggles the site on/off the list.
 - **Address-bar icon** — the same hazard/OK state, one per tab. Clicking it
   opens the inspect popup with the requests recorded for that tab, where you
-  can fine-block individual URLs.
+  can fine-tune individual sources: block them on an allowed site or allow them
+  on a blocked site.
 
 ## Options
 
@@ -39,20 +41,22 @@ Two icons show the state of the current site:
 - **Import / Export** — the whole stored list as JSON.
 - **Fine-blocked sources** — URLs blocked from the inspect popup; remove one to
   unblock it.
+- **Fine-allowed sources** — URLs allowed from the inspect popup on an otherwise
+  blocked site; remove one to stop allowing it.
 
 Settings are stored with `browser.storage.local`.
 
 ## Permissions
 
 `storage`, `<all_urls>`, `webRequest`, `webRequestBlocking`, `tabs`,
-`downloads`, `contextMenus`.
+`downloads`, `contextMenus`, `clipboardWrite`.
 
 ## Structure
 
 ```
 background.js        background script (request blocking, toggling, per-tab icons)
 manifest.json        Manifest V2 definition
-popup/               inspect popup (JS sources and frames, fine-block)
+popup/               inspect popup (JS sources and frames, fine-block/fine-allow)
 data/options/        options page (list management, import/export)
 data/icons/          hazard icons; allowed state under n/ (i/ is unused legacy)
 dist/                signed XPI as shipped on AMO (not the source of truth)

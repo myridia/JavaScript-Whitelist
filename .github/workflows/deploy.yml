@@ -1,4 +1,4 @@
-name: Linux
+name: Deploy
 on:
   workflow_dispatch:
     inputs:
@@ -31,8 +31,6 @@ jobs:
         run: |
           test -n "$(ls dist/*.xpi 2>/dev/null)"
           ls -l dist/*.xpi
-
-
 
       - name: Resolve release tag
         id: release

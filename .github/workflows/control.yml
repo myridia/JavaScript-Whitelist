@@ -37,4 +37,4 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   pages: { uses: ./.github/workflows/pages.yml, secrets: inherit }
-  linux: { needs: tag, uses: ./.github/workflows/linux.yml, secrets: inherit }
+  deploy: { needs: tag, uses: ./.github/workflows/deploy.yml, secrets: inherit }

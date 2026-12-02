@@ -3,11 +3,16 @@
 var background = browser.extension.getBackgroundPage(); 
 var host_list = {};
 
+function is_meta_key(k)
+{
+  return k === 'list_type' || k === 'auto_reload' ||
+    k === 'fine_blocked_urls' || k === 'fine_allowed_urls' ||
+    k === 'show_inspect_icon' || k === 'fine_blocks';
+}
+
 function get_hosts()
 {
-  let db = browser.storage.local.get();
-  db.then(set_host_list);
-  background.main.get_whitelist();
+  return background.main.get_whitelist().then(set_host_list);
 }
 
 function set_host_list(o)
@@ -19,7 +24,7 @@ function set_host_list(o)
   {
     ar.checked = (o.auto_reload !== false);
   }
-  var count = Object.keys(o).length - (('list_type' in o) ? 1 : 0) - (('auto_reload' in o) ? 1 : 0) - (('fine_blocked_urls' in o) ? 1 : 0);
+  var count = Object.keys(o).filter(function(k){ return !is_meta_key(k); }).length;
   var qty = document.getElementById('domain_qty');
   while (qty.firstChild)
   {
@@ -27,6 +32,7 @@ function set_host_list(o)
   }
   qty.appendChild(document.createTextNode(count + ' '));
   render_fine_blocks();
+  render_fine_allows();
 }
 
 function set_list(o)
@@ -38,7 +44,7 @@ function set_list(o)
     var e = document.getElementById('tbody');
     for (var i in o)
     {
-      if(i == 'list_type' || i == 'auto_reload' || i == 'fine_blocked_urls')
+      if(is_meta_key(i))
       {
 	    continue;
       }    
@@ -92,18 +98,7 @@ function set_list(o)
 
 function delete_hosts()
 {
-  browser.storage.local.clear();
-  clear_list();
-}
-
-function clear_list()
-{
-  var tbody = document.getElementById("tbody");
-  while (tbody.firstChild)
-  {
-    tbody.removeChild(tbody.firstChild);
-  }
-  background.main.get_whitelist(); 
+  browser.storage.local.clear().then(get_hosts);
 }
 
 
@@ -218,6 +213,10 @@ function import_hosts(e)
         {
           clean[k] = o[k].filter(function(u){ return typeof u === 'string' && u.length > 0; });
         }
+        else if (k === 'fine_allowed_urls' && Array.isArray(o[k]))
+        {
+          clean[k] = o[k].filter(function(u){ return typeof u === 'string' && u.length > 0; });
+        }
         else if (check_valid_host(k))
         {
           clean[k] = {'wild': o[k] && o[k].wild == 1 ? 1 : 0};
@@ -289,7 +288,7 @@ function search(e)
     }
   });
 
-  var count = Object.keys(o).length - (('list_type' in o) ? 1 : 0) - (('auto_reload' in o) ? 1 : 0) - (('fine_blocked_urls' in o) ? 1 : 0);
+  var count = Object.keys(o).filter(function(k){ return !is_meta_key(k); }).length;
   let qty = document.getElementById('domain_qty');
   while (qty.firstChild)
   {
@@ -335,9 +334,38 @@ function render_fine_blocks()
   });
 }
 
-/******************************************
-Events
-*******************************************/
+function render_fine_allows()
+{
+  var tbody = document.getElementById('fine_allow_tbody');
+  if (!tbody) return;
+  while (tbody.firstChild)
+  {
+    tbody.removeChild(tbody.firstChild);
+  }
+  var urls = (background.main && background.main.fine_allowed_urls) ? background.main.fine_allowed_urls : [];
+  urls.forEach(function(url){
+    var tr = document.createElement('tr');
+    var tdU = document.createElement('td');
+    tdU.textContent = url;
+    tdU.title = url;
+    var tdA = document.createElement('td');
+    var btn = document.createElement('button');
+    btn.textContent = 'Remove';
+    btn.addEventListener('click', function(){
+      background.removeFineAllow(url);
+      setTimeout(function(){
+        browser.storage.local.get().then(function(db){
+          background.main.set_whitelist(db);
+          render_fine_allows();
+        });
+      }, 200);
+    });
+    tdA.appendChild(btn);
+    tr.appendChild(tdU);
+    tr.appendChild(tdA);
+    tbody.appendChild(tr);
+  });
+}
 function event_list_type(e)
 {
   var list_type =  e.target.options[e.target.selectedIndex].value;

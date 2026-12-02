@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <link href="css/screen.css" rel="stylesheet" type="text/css" />
-  <title>Inspect — Whitelist JavaScript</title>
+  <title>Fine Tune blocking - Whitelist JavaScript</title>
 </head>
 <body>
-  <h1>Mode: <em id="list_type"></em></h1>
-  <p class="hint">Uncheck a source to block it even if the domain is allowed.</p>
+  <h1>Fine Tune blocking</h1>
+  <p class="hint"><em id="list_type"></em>: <span id="tune_hint">Uncheck a source to block it even if the domain is allowed.</span> Reload the page to apply changes.</p>
   <table id="sources-table">
     <thead>
-      <tr><th>Block</th><th>Source URL</th></tr>
+      <tr><th id="action_head">Block</th><th>Source URL</th><th>Copy</th></tr>
     </thead>
     <tbody id="list"></tbody>
   </table>
-  <p id="empty" style="display:none;">No script sources recorded yet for this tab.</p>
+  <p id="empty" style="display:none;">No JavaScript sources recorded yet for this tab.</p>
   <script src="js/popup.js"></script>
 </body>
 </html>
